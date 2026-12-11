@@ -1,0 +1,14 @@
+{
+	"key.mapwallproof.audit": "MapWallProof: mark corner / audit",
+	"message.mapwallproof.aim_at_frame": "MapWallProof: aim at an item frame, then press the audit key again.",
+	"message.mapwallproof.vertical_only": "MapWallProof: only vertical walls are supported (horizontal facing required).",
+	"message.mapwallproof.corner_marked": "MapWallProof: corner %s marked at %s, %s, %s. Aim at the opposite corner and press the key again to audit.",
+	"message.mapwallproof.facing_mismatch_pair": "MapWallProof: the two corners face different directions. Selection cleared; mark two frames on the same wall.",
+	"message.mapwallproof.invalid_pair": "MapWallProof: invalid wall selection (%s). Selection cleared.",
+	"message.mapwallproof.audit_header": "MapWallProof audit: %s×%s facing %s — loaded client frames only",
+	"message.mapwallproof.audit_row": "Row %s (top first): %s",
+	"message.mapwallproof.legend": "Legend: number = map id, number~n = rotated map, . = observed empty frame, x = observed other item, ? = unknown/not tracked, ! = facing mismatch, * = multiple frames in cell.",
+	"message.mapwallproof.audit_summary": "Maps: %s, empty frames: %s, other items: %s, unknown: %s, rotated: %s, facing mismatches: %s.",
+	"message.mapwallproof.duplicate_warning": "Warning: duplicate map id(s): %s. Duplicates can be legitimate copies, so this is not by itself an error.",
+	"message.mapwallproof.not_proved": "Note: ? means not tracked in loaded client data, not absent. Geographic map alignment is not proved by this audit."
+}

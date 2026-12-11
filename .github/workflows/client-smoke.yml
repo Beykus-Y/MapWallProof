@@ -1,0 +1,48 @@
+name: Fabric client smoke
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integrated-client:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v6
+      - name: validate gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6
+      - name: setup jdk
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - name: Install software graphics and virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth mesa-vulkan-drivers
+      - name: Run a real Fabric client in an isolated integrated world
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xvfb-run -a ./gradlew --no-daemon --no-configuration-cache runClientGameTest | tee build/mapwallproof-client-smoke.log
+          grep -Fq 'MAPWALLPROOF_CLIENT_SMOKE_PASSED' build/mapwallproof-client-smoke.log
+          for image in mapwallproof_east_wall mapwallproof_east_audit; do
+            test -n "$(find build/run/clientGameTest -name "${image}.png" -size +0c -print -quit)"
+          done
+      - name: Retain client diagnostics and screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: MapWallProof-client-smoke
+          path: |
+            build/mapwallproof-client-smoke.log
+            build/run/clientGameTest/logs/
+            build/run/clientGameTest/screenshots/
+          if-no-files-found: warn

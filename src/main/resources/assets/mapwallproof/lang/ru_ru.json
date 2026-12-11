@@ -1,0 +1,14 @@
+{
+	"key.mapwallproof.audit": "MapWallProof: отметить угол / аудит",
+	"message.mapwallproof.aim_at_frame": "MapWallProof: наведи прицел на рамку предмета и снова нажми клавишу аудита.",
+	"message.mapwallproof.vertical_only": "MapWallProof: поддерживаются только вертикальные стены (нужна горизонтальная ориентация).",
+	"message.mapwallproof.corner_marked": "MapWallProof: угол %s отмечен в точке %s, %s, %s. Наведи прицел на противоположный угол и снова нажми клавишу аудита.",
+	"message.mapwallproof.facing_mismatch_pair": "MapWallProof: выбранные углы смотрят в разные стороны. Выбор очищен; отметь две рамки одной стены.",
+	"message.mapwallproof.invalid_pair": "MapWallProof: неверный выбор стены (%s). Выбор очищен.",
+	"message.mapwallproof.audit_header": "Аудит MapWallProof: %s×%s, ориентация %s — только загруженные клиентские рамки",
+	"message.mapwallproof.audit_row": "Ряд %s (сверху вниз): %s",
+	"message.mapwallproof.legend": "Легенда: число = ID карты, число~n = карта повёрнута, . = наблюдённая пустая рамка, x = наблюдён посторонний предмет, ? = неизвестно/не отслеживается, ! = несовпадение ориентации, * = несколько рамок в ячейке.",
+	"message.mapwallproof.audit_summary": "Карт: %s, пустых рамок: %s, посторонних предметов: %s, неизвестно: %s, повёрнутых карт: %s, несовпадений ориентации: %s.",
+	"message.mapwallproof.duplicate_warning": "Предупреждение: повторяющиеся ID карт: %s. Повторы могут быть законными копиями, поэтому это само по себе не ошибка.",
+	"message.mapwallproof.not_proved": "Примечание: ? означает, что ячейка не отслеживается в загруженных клиентских данных, а не отсутствует. Географическое выравнивание карт этим аудитом не доказано."
+}
