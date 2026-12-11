@@ -57,7 +57,9 @@ Builds run **only** on hosted GitHub Actions (default public runners):
 
 CI validates the wrapper checksums, builds, runs the deterministic pure
 JUnit tests for the audit core, validates JAR metadata/license/languages,
-prints the JAR SHA-256 and uploads the artifact.
+prints the JAR SHA-256 and uploads the artifact. A separate hosted workflow
+also runs a real integrated-client gametest (EAST-facing wall: observed empty
+frames vs an unknown cell) — see `docs/ACCEPTANCE.md` for its exact scope.
 
 ## License
 

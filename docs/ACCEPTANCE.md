@@ -1,12 +1,17 @@
 # Manual acceptance / Ручная приёмка
 
-No rendered-client or GameTest result is claimed by this PR. The pure audit
-core is covered by deterministic JUnit tests in CI; the client workflow below
-must be checked by a human on a real Minecraft 26.4 client before any release.
+The pure audit core is covered by deterministic JUnit tests in CI, and one
+bounded scenario is covered by an automated Fabric client gametest on a real
+integrated Minecraft 26.4 client in hosted CI (see below). That automated
+scenario does not replace the manual checklist: filled/rotated/duplicate maps
+and the vanilla-server check still need a human on a real client before any
+release.
 
-Этот PR не заявляет результатов рендер-клиента или GameTest. Ядро аудита
-покрыто детерминированными JUnit-тестами в CI; клиентский сценарий ниже нужно
-проверить человеку на настоящем клиенте Minecraft 26.4 перед любым релизом.
+Ядро аудита покрыто детерминированными JUnit-тестами в CI, а один ограниченный
+сценарий покрыт автоматическим клиентским GameTest на настоящем интегрированном
+клиенте Minecraft 26.4 в hosted CI (см. ниже). Этот автоматический сценарий не
+заменяет ручной чеклист: заполненные/повёрнутые/дублирующиеся карты и проверка
+на ванильном сервере по-прежнему требуют человека на настоящем клиенте.
 
 ## Hosted CI (automatic)
 
@@ -17,6 +22,12 @@ must be checked by a human on a real Minecraft 26.4 client before any release.
 - JAR validation: `fabric.mod.json` id/version/license/environment/icon and
   client entrypoint, LICENSE file, EN/RU lang files, icon, client/core classes;
   prints the artifact SHA-256 and uploads `build/libs/` as an artifact.
+- Fabric client smoke (`client-smoke.yml`): a real integrated 26.4 client
+  under Xvfb (software rendering, no session/auth involved) places a bounded
+  EAST-facing item-frame wall (3 tracked empty frames, 1 cell with no frame),
+  marks both corners with the native audit key, and asserts the chat report:
+  `2×2 facing EAST`, rows `. .` / `? .`, empty frames 3, unknown 1. Screenshots
+  and the client log are uploaded as artifacts.
 
 ## Manual client checklist / Чеклист ручной проверки
 
@@ -59,6 +70,8 @@ logs for steps 4-10, and any deviations, on the PR before review/merge.
 
 ## Known gaps before release
 
-- No automated rendered-client/GameTest coverage yet (not claimed above).
+- Automated client coverage is one EAST-wall scenario (empty vs unknown);
+  filled maps, rotation, duplicates, other facings and the vanilla-server
+  checklist items above are not automated yet.
 - No in-world rendered highlight of the marked rectangle yet (chat audit only).
 - Walls larger than 16x16 must be audited in sections (intentional cap).

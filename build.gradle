@@ -18,7 +18,9 @@ fabricApi {
 	configureTests {
 		createSourceSet = true
 		modId = 'mapwallproof-test'
-		enableGameTests = true
+		// Client gametest only: do not hook a server GameTest run into `check`
+		// (the Loom default for enableGameTests would do exactly that).
+		enableGameTests = false
 		enableClientGameTests = true
 	}
 }

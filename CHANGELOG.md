@@ -6,6 +6,8 @@
   audit (max 16x16) from loaded/tracked client item frames, with unknown vs
   observed-empty distinction, duplicate map-id warnings and rotation/facing
   mismatch reporting. Draft PR pending independent review; no release yet.
+- Hosted Fabric client gametest: real integrated 26.4 client audits a bounded
+  EAST-facing item-frame wall through the native audit key (empty vs unknown).
 
 ##bilingual
 
