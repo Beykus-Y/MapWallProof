@@ -1,0 +1,72 @@
+name: build
+
+on: [pull_request, push]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v6
+      - name: validate gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6
+      - name: setup jdk
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - name: verify published Gradle 9.8.0 wrapper checksums
+        run: |
+          set -euo pipefail
+          echo "238e777fcddd7e34f9708186085def2abd6e08e658505b38718d79d74c21abd5  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
+          grep -q "distributionSha256Sum=bafd5ce9cfaea0fbccfdc8439a1ac42fbd4cd9c89dc9a988228d8a2639a58e6c" gradle/wrapper/gradle-wrapper.properties
+          grep -q "gradle-9.8.0-bin.zip" gradle/wrapper/gradle-wrapper.properties
+          grep -q "^minecraft_version=26.4$" gradle.properties
+          grep -q "^loader_version=0.20.1$" gradle.properties
+          grep -q "^loom_version=1.19.7$" gradle.properties
+          grep -q "^fabric_api_version=0.169.3+26.4$" gradle.properties
+      - name: make gradle wrapper executable
+        run: chmod +x ./gradlew
+      - name: build
+        run: ./gradlew build
+      - name: validate jar metadata, license and languages, and print SHA-256
+        run: |
+          python3 - <<'PY'
+          import glob, hashlib, json, zipfile
+          jars = [p for p in glob.glob('build/libs/*.jar') if not p.endswith('-sources.jar')]
+          assert len(jars) == 1, jars
+          path = jars[0]
+          digest = hashlib.sha256(open(path, 'rb').read()).hexdigest()
+          print(f"JAR {path} SHA-256 {digest}")
+          with zipfile.ZipFile(path) as z:
+              names = z.namelist()
+              assert 'fabric.mod.json' in names, names
+              meta = json.loads(z.read('fabric.mod.json'))
+              assert meta['id'] == 'mapwallproof', meta
+              assert meta['version'] == '0.1.0+26.4', meta
+              assert meta['license'] == 'MIT', meta
+              assert meta['environment'] == 'client', meta
+              assert meta['icon'] == 'assets/mapwallproof/icon.png', meta
+              assert 'client' in meta['entrypoints'], meta
+              assert 'main' not in meta['entrypoints'], meta
+              assert any(n.startswith('LICENSE') for n in names), names
+              for required in (
+                  'assets/mapwallproof/icon.png',
+                  'assets/mapwallproof/lang/en_us.json',
+                  'assets/mapwallproof/lang/ru_ru.json',
+                  'fun/beykus/mapwallproof/client/MapWallProofClient.class',
+                  'fun/beykus/mapwallproof/core/AuditEngine.class',
+              ):
+                  assert required in names, (required, names)
+              # provider/metadata sanity: no yarn/intermediary mappings baked into metadata
+              assert 'yarn' not in json.dumps(meta).lower()
+          PY
+      - name: capture build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: Artifacts
+          path: build/libs/
