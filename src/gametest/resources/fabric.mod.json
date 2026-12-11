@@ -1,0 +1,15 @@
+{
+	"schemaVersion": 1,
+	"id": "mapwallproof-test",
+	"version": "0.1.0",
+	"name": "MapWallProof client gametest",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"fun.beykus.mapwallproof.gametest.MapWallProofClientSmoke"
+		]
+	},
+	"depends": {
+		"mapwallproof": "*"
+	}
+}
