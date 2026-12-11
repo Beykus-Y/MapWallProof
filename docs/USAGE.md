@@ -20,7 +20,10 @@ fetches no tiles and stores nothing (no persistence or export).
    runs immediately and prints compact rows in chat.
 5. Pressing the key again starts a new selection. Invalid pairs (different
    facing, not coplanar, larger than 16x16) are rejected with an explanation
-   and the selection is cleared.
+   and the selection is cleared. A pending first corner only lives in the
+   world/dimension instance where it was marked: disconnecting or changing
+   world/dimension clears it, so the next press in the new world marks a new
+   corner 1 instead of auditing the old corner.
 
 ### Reading the output
 
@@ -69,6 +72,10 @@ MapWallProof — **клиентский** мод для Minecraft 26.4 (Fabric).
    клавишу ещё раз. Аудит выполнится сразу и напечатает компактные ряды в чат.
 5. Следующее нажатие начинает новый выбор. Неверные пары (разная ориентация,
    не одна плоскость, больше 16x16) отклоняются с пояснением, выбор очищается.
+   Отмеченный первый угол живёт только в том экземпляре мира/измерения, где
+   был отмечен: отключение или смена мира/измерения очищает его, поэтому
+   следующее нажатие в новом мире отмечает новый первый угол, а не аудирует
+   старый.
 
 ### Как читать вывод
 

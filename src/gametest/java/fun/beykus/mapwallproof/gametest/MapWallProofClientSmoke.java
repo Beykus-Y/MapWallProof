@@ -22,6 +22,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 
 /**
@@ -40,13 +41,29 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
  * press produces no chat feedback, the test falls back to explicit native
  * {@link KeyMapping} set/click events for the same bound key and says so in
  * the log, rather than calling the mod's tick handler directly.
+ *
+ * <p>World-owner phase: after the EAST audit above, a new first corner is left
+ * pending in the first integrated world, that world is closed (disconnect,
+ * level becomes {@code null}) and the same save is reopened as a second
+ * successive integrated session — a new {@code ClientLevel} instance via the
+ * proven {@link TestWorldSave#open()} successive-context pattern. The first
+ * audit-key press in the reopened world (aiming at a same-facing EAST frame)
+ * must mark a new corner 1 and must not emit a new audit completing the old
+ * world's corner; a second press in that same reopened level then audits
+ * normally. Chat assertions in the reopened world compare message counts, so
+ * they hold whether or not chat history is carried across the disconnect.
  */
 public final class MapWallProofClientSmoke implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
+		TestWorldSave worldSave = null;
+		BlockPos reopenCornerA = null;
+		BlockPos reopenCornerB = null;
+		AABB reopenFixtureBox = null;
 		try (TestSingleplayerContext world = context.worldBuilder()
 				.adjustSettings(settings -> settings.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE))
 				.create()) {
+			worldSave = world.getWorldSave();
 			world.getConnection().waitForChunksRender();
 
 			BlockPos playerPos = context.computeOnClient(client -> new BlockPos(
@@ -76,6 +93,8 @@ public final class MapWallProofClientSmoke implements FabricClientGameTest {
 			BlockPos cornerA = new BlockPos(frameX, upperY, zHigh);
 			BlockPos cornerB = new BlockPos(frameX, lowerY, zLow);
 			BlockPos extraFrame = new BlockPos(frameX, upperY, zLow);
+			reopenCornerA = cornerA;
+			reopenCornerB = cornerB;
 			// Deliberately no frame at (frameX, lowerY, zHigh): unknown cell.
 
 			world.getServer().runOnServer(server -> {
@@ -90,6 +109,7 @@ public final class MapWallProofClientSmoke implements FabricClientGameTest {
 			AABB fixtureBox = new AABB(
 					frameX - 2, lowerY - 2, zLow - 2,
 					frameX + 3, upperY + 3, zHigh + 3);
+			reopenFixtureBox = fixtureBox;
 			context.waitFor(client -> client.level.getEntitiesOfClass(ItemFrame.class, fixtureBox).size() == 3);
 
 			// Preconditions observable through the actual client adapter inputs:
@@ -140,6 +160,59 @@ public final class MapWallProofClientSmoke implements FabricClientGameTest {
 			assertChatContains(chat,
 					"Maps: 0, empty frames: 3, other items: 0, unknown: 1, rotated: 0, facing mismatches: 0.");
 			assertChatContains(chat, "corner 1 marked at");
+
+			// Leave a pending first corner in this (first) world. Closing the world
+			// below disconnects (level null); reopening joins a new ClientLevel
+			// instance in which this corner must not be completable.
+			aimAt(context, cornerA);
+			long cornerMarksInFirstWorld = chatCount(context, "corner 1 marked at");
+			pressAuditKey(context, "corner 1 marked at");
+			context.waitFor(client -> chatTexts(client).stream()
+					.filter(message -> message.contains("corner 1 marked at"))
+					.count() > cornerMarksInFirstWorld, 400);
+			System.out.println("MAPWALLPROOF_FIRST_WORLD_PENDING_CORNER_MARKED");
+		}
+
+		// Second successive integrated session: new ClientLevel instance, same EAST
+		// frames persisted. First press here must mark corner 1 (not audit A's corner).
+		try (TestSingleplayerContext reopened = worldSave.open()) {
+			reopened.getConnection().waitForChunksRender();
+			context.waitFor(client -> client.level.getEntitiesOfClass(ItemFrame.class, reopenFixtureBox).size() == 3);
+
+			long auditsBeforeFirstPress = chatCount(context, "MapWallProof audit:");
+			long cornerMarksBeforeFirstPress = chatCount(context, "corner 1 marked at");
+
+			aimAt(context, reopenCornerB);
+			pressAuditKey(context, "corner 1 marked at");
+			context.waitFor(client -> chatTexts(client).stream()
+					.filter(message -> message.contains("corner 1 marked at"))
+					.count() > cornerMarksBeforeFirstPress, 400);
+
+			List<String> chatAfterFirstPress = context.computeOnClient(MapWallProofClientSmoke::chatTexts);
+			System.out.println("MAPWALLPROOF_CHAT_REOPENED_FIRST_PRESS: " + String.join(" | ", chatAfterFirstPress));
+			long auditsAfterFirstPress = chatAfterFirstPress.stream()
+					.filter(message -> message.contains("MapWallProof audit:"))
+					.count();
+			if (auditsAfterFirstPress != auditsBeforeFirstPress) {
+				throw new AssertionError("First audit-key press in the reopened world must not audit the previous "
+						+ "world's pending corner; audits before=" + auditsBeforeFirstPress
+						+ " after=" + auditsAfterFirstPress + " chat=" + chatAfterFirstPress);
+			}
+			assertChatContains(chatAfterFirstPress, "corner 1 marked at");
+
+			// Identical-level behaviour is preserved in the reopened world: the next
+			// press on the opposite corner audits the same 2x2 EAST rectangle.
+			aimAt(context, reopenCornerA);
+			pressAuditKey(context, "MapWallProof audit:");
+			context.waitFor(client -> chatTexts(client).stream()
+					.filter(message -> message.contains("MapWallProof audit:"))
+					.count() > auditsBeforeFirstPress, 400);
+
+			List<String> chatReopened = context.computeOnClient(MapWallProofClientSmoke::chatTexts);
+			System.out.println("MAPWALLPROOF_CHAT_REOPENED: " + String.join(" | ", chatReopened));
+			assertChatContains(chatReopened, "MapWallProof audit: 2\u00D72 facing EAST");
+			assertChatContains(chatReopened, "Row 1 (top first): . .");
+			assertChatContains(chatReopened, "Row 2 (top first): ? .");
 		}
 		System.out.println("MAPWALLPROOF_CLIENT_SMOKE_PASSED");
 	}
@@ -190,6 +263,13 @@ public final class MapWallProofClientSmoke implements FabricClientGameTest {
 		}
 		return context.computeOnClient(client -> chatTexts(client).stream()
 				.anyMatch(message -> message.contains(substring)));
+	}
+
+	private static long chatCount(ClientGameTestContext context, String substring) {
+		Long count = context.computeOnClient(client -> chatTexts(client).stream()
+				.filter(message -> message.contains(substring))
+				.count());
+		return count;
 	}
 
 	private static void assertChatContains(List<String> chat, String expected) {

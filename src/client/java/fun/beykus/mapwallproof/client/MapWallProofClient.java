@@ -2,12 +2,14 @@ package fun.beykus.mapwallproof.client;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.StringJoiner;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -24,6 +26,7 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 
 import fun.beykus.mapwallproof.core.AuditEngine;
 import fun.beykus.mapwallproof.core.AuditReport;
+import fun.beykus.mapwallproof.core.CornerSelection;
 import fun.beykus.mapwallproof.core.FrameObservation;
 import fun.beykus.mapwallproof.core.Pos;
 import fun.beykus.mapwallproof.core.WallFacing;
@@ -35,15 +38,17 @@ import fun.beykus.mapwallproof.core.WallRectangle;
  * <p>Workflow (player-initiated, no interaction hijacking and no packets):
  * aim at an item frame and press the audit key to mark the first corner, aim at
  * the opposite corner frame and press the key again to audit the bounded
- * rectangle (at most 16x16). A further press starts a new selection. The audit
- * reads only item frames already loaded/tracked by this client, querying exactly
- * the marked rectangle's block volume. Nothing is persisted or exported.
+ * rectangle (at most 16x16). A further press starts a new selection. The pending
+ * first corner is bound to the exact {@link ClientLevel} instance in which it was
+ * marked: disconnecting, unloading or switching to another level instance clears
+ * it before any further click is read, so it can never complete in a new world.
+ * The audit reads only item frames already loaded/tracked by this client, querying
+ * exactly the marked rectangle's block volume. Nothing is persisted or exported.
  */
 public final class MapWallProofClient implements ClientModInitializer {
 	private static KeyMapping auditKey;
 
-	private Pos firstCorner;
-	private WallFacing firstFacing;
+	private final CornerSelection<ClientLevel> selection = new CornerSelection<>();
 
 	@Override
 	public void onInitializeClient() {
@@ -54,6 +59,9 @@ public final class MapWallProofClient implements ClientModInitializer {
 				KeyMapping.Category.MISC));
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			// Bind to the current level instance BEFORE reading or consuming clicks:
+			// null (disconnected) or a different instance clears a stale first corner.
+			selection.syncOwner(client.level);
 			while (auditKey.consumeClick()) {
 				handleAuditKey(client);
 			}
@@ -61,34 +69,37 @@ public final class MapWallProofClient implements ClientModInitializer {
 	}
 
 	private void handleAuditKey(Minecraft client) {
+		// Re-sync before reading the crosshair target or the pending corner.
+		selection.syncOwner(client.level);
 		if (client.player == null || client.level == null) {
 			return;
 		}
 		Entity targeted = client.crosshairPickEntity;
-		if (!(targeted instanceof ItemFrame)) {
+		// Only a tracked frame that belongs to the current level and is not removed counts.
+		if (!(targeted instanceof ItemFrame frame) || frame.isRemoved() || frame.level() != client.level) {
 			send(client, Component.translatable("message.mapwallproof.aim_at_frame"));
 			return;
 		}
-		WallFacing facing = toFacing(((ItemFrame) targeted).getDirection());
+		WallFacing facing = toFacing(frame.getDirection());
 		if (!facing.isHorizontal()) {
 			send(client, Component.translatable("message.mapwallproof.vertical_only"));
 			return;
 		}
-		BlockPos blockPos = targeted.blockPosition();
+		BlockPos blockPos = frame.blockPosition();
 		Pos pos = new Pos(blockPos.getX(), blockPos.getY(), blockPos.getZ());
 
-		if (firstCorner == null) {
-			firstCorner = pos;
-			firstFacing = facing;
+		Optional<CornerSelection.MarkedCorner<ClientLevel>> pending = selection.takeIfOwnedBy(client.level);
+		if (pending.isEmpty()) {
+			// No pending corner in this exact level (never marked, already audited, or
+			// cleared by a null/instance switch): this press marks a new first corner.
+			selection.markFirst(client.level, pos, facing);
 			send(client, Component.translatable(
 					"message.mapwallproof.corner_marked", 1, pos.x(), pos.y(), pos.z()));
 			return;
 		}
 
-		Pos cornerA = firstCorner;
-		WallFacing cornerFacing = firstFacing;
-		firstCorner = null;
-		firstFacing = null;
+		Pos cornerA = pending.get().pos();
+		WallFacing cornerFacing = pending.get().facing();
 
 		if (cornerFacing != facing) {
 			send(client, Component.translatable("message.mapwallproof.facing_mismatch_pair"));
