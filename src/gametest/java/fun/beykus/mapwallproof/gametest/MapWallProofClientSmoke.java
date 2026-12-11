@@ -177,7 +177,8 @@ public final class MapWallProofClientSmoke implements FabricClientGameTest {
 		// frames persisted. First press here must mark corner 1 (not audit A's corner).
 		try (TestSingleplayerContext reopened = worldSave.open()) {
 			reopened.getConnection().waitForChunksRender();
-			context.waitFor(client -> client.level.getEntitiesOfClass(ItemFrame.class, reopenFixtureBox).size() == 3);
+			final AABB reopenedFixtureBox = reopenFixtureBox;
+			context.waitFor(client -> client.level.getEntitiesOfClass(ItemFrame.class, reopenedFixtureBox).size() == 3);
 
 			long auditsBeforeFirstPress = chatCount(context, "MapWallProof audit:");
 			long cornerMarksBeforeFirstPress = chatCount(context, "corner 1 marked at");
