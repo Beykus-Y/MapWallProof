@@ -14,7 +14,6 @@ import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -86,7 +85,6 @@ public final class MapWallProofClientSmoke implements FabricClientGameTest {
 					level.addFreshEntity(frame);
 				}
 			});
-			world.getConnection().waitForClientboundEntityUpdates(EntityType.ITEM_FRAME);
 			world.getConnection().waitForChunksRender();
 
 			AABB fixtureBox = new AABB(
