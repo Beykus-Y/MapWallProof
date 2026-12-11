@@ -108,7 +108,7 @@ public final class MapWallProofClient implements ClientModInitializer {
 				rectangle.minX(), rectangle.minY(), rectangle.minZ(),
 				rectangle.maxX() + 1.0, rectangle.maxY() + 1.0, rectangle.maxZ() + 1.0);
 		List<FrameObservation> observations = new ArrayList<>();
-		for (Entity entity : client.level.getEntities(null, box, e -> e instanceof ItemFrame)) {
+		for (Entity entity : client.level.getEntities((Entity) null, box, e -> e instanceof ItemFrame)) {
 			observations.add(toObservation((ItemFrame) entity));
 		}
 
