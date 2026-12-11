@@ -55,7 +55,8 @@ public final class WallRectangle {
 		this.maxY = Math.max(cornerA.y(), cornerB.y());
 		this.minZ = Math.min(cornerA.z(), cornerB.z());
 		this.maxZ = Math.max(cornerA.z(), cornerB.z());
-		this.width = this.maxX - this.minX + 1;
+		// Width is the extent along the wall's horizontal axis: X for N/S walls, Z for E/W walls.
+		this.width = facing.isNorthSouth() ? this.maxX - this.minX + 1 : this.maxZ - this.minZ + 1;
 		this.height = this.maxY - this.minY + 1;
 		if (this.width > MAX_DIMENSION || this.height > MAX_DIMENSION) {
 			throw new IllegalArgumentException(
