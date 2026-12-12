@@ -115,9 +115,11 @@ public final class MapWallProofClientSmoke implements FabricClientGameTest {
 			});
 			world.getConnection().waitForChunksRender();
 
+			// Limit the count to the actual EAST rectangle. The SOUTH fixture
+			// also survives reopening and overlaps a padded neighborhood.
 			AABB fixtureBox = new AABB(
-					frameX - 2, lowerY - 2, zLow - 2,
-					frameX + 3, upperY + 3, zHigh + 3);
+					frameX, lowerY, zLow,
+					frameX + 1.0, upperY + 1.0, zHigh + 1.0);
 			reopenFixtureBox = fixtureBox;
 			context.waitFor(client -> client.level.getEntitiesOfClass(ItemFrame.class, fixtureBox).size() == 3);
 
