@@ -41,9 +41,9 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
  * left) deliberately has no frame, so the actual client adapter must report
  * it as unknown ({@code ?}), distinct from an observed empty frame ({@code .}).
  *
- * <p>A second NORTH-facing fixture exercises the client adapter's real map
- * ID and rotation metadata, the viewer's left-to-right order, and a duplicate
- * warning. The two maps are copies of one allocated server map.
+ * <p>NORTH, SOUTH, and WEST fixtures exercise real map ID and rotation
+ * metadata, direction-specific viewer order, and duplicate warnings. Each
+ * fixture uses two copies of a distinct server-allocated map.
  *
  * <p>The audit key is pressed through native client input
  * ({@link net.fabricmc.fabric.api.client.gametest.v1.TestInput}). If that
@@ -170,7 +170,11 @@ public final class MapWallProofClientSmoke implements FabricClientGameTest {
 					"Maps: 0, empty frames: 3, other items: 0, unknown: 1, rotated: 0, facing mismatches: 0.");
 			assertChatContains(chat, "corner 1 marked at");
 
-			auditNorthWall(context, world, playerPos);
+			auditMapWall(context, world, playerPos.offset(0, 2, 4), Direction.NORTH, 1, 0, 0, 1, false);
+			// Opposite normals flip the viewer's left along X and Z respectively.
+			// Select bottom-right first to also cover reversed corner selection.
+			auditMapWall(context, world, playerPos.offset(0, 2, -3), Direction.SOUTH, -1, 0, 0, -1, true);
+			auditMapWall(context, world, playerPos.offset(3, 2, 0), Direction.WEST, 0, -1, 1, 0, true);
 
 			// Leave a pending first corner in this (first) world. Closing the world
 			// below disconnects (level null); reopening joins a new ClientLevel
@@ -229,36 +233,38 @@ public final class MapWallProofClientSmoke implements FabricClientGameTest {
 		System.out.println("MAPWALLPROOF_CLIENT_SMOKE_PASSED");
 	}
 
-	private static void auditNorthWall(ClientGameTestContext context, TestSingleplayerContext world, BlockPos playerPos) {
-		// Looking south, the viewer's left is higher X. The phase uses a
-		// different coordinate plane and leaves one interior cell unobserved.
-		BlockPos topRight = playerPos.offset(0, 2, 4);
-		BlockPos topLeft = topRight.east();
+	private static void auditMapWall(ClientGameTestContext context, TestSingleplayerContext world,
+			BlockPos topRight, Direction facing, int leftX, int leftZ, int backX, int backZ,
+			boolean reverseCorners) {
+		BlockPos topLeft = topRight.offset(leftX, 0, leftZ);
 		BlockPos bottomRight = topRight.below();
 		BlockPos unknown = topLeft.below();
 		for (BlockPos pos : List.of(topLeft, topRight, bottomRight, unknown)) {
-			BlockPos support = pos.south();
+			BlockPos support = pos.offset(backX, 0, backZ);
 			world.getServer().runCommand("setblock " + support.getX() + " " + support.getY()
 					+ " " + support.getZ() + " minecraft:stone");
 		}
 		AtomicInteger mapId = new AtomicInteger(-1);
 		world.getServer().runOnServer(server -> {
 			ServerLevel level = world.getConnection().getServerLevel();
-			ItemStack map = MapItem.create(level, playerPos.getX(), playerPos.getZ(), (byte) 0, true, false);
+			ItemStack map = MapItem.create(level, topRight.getX(), topRight.getZ(), (byte) 0, true, false);
 			mapId.set(java.util.Objects.requireNonNull(map.get(DataComponents.MAP_ID)).id());
-			addNorthFrame(level, topLeft, map.copy(), 2);
-			addNorthFrame(level, topRight, new ItemStack(Items.STICK), 0);
-			addNorthFrame(level, bottomRight, map.copy(), 0);
+			addFrame(level, topLeft, map.copy(), 2, facing);
+			addFrame(level, topRight, new ItemStack(Items.STICK), 0, facing);
+			addFrame(level, bottomRight, map.copy(), 0, facing);
 		});
 		world.getConnection().waitForChunksRender();
 
 		// Wait for tracked server metadata, not just for the entity spawn.
 		int expectedId = mapId.get();
-		AABB box = new AABB(topRight.getX(), bottomRight.getY(), topRight.getZ(),
-				topLeft.getX() + 1.0, topLeft.getY() + 1.0, topLeft.getZ() + 1.0);
+		AABB box = new AABB(
+				Math.min(topLeft.getX(), topRight.getX()), bottomRight.getY(),
+				Math.min(topLeft.getZ(), topRight.getZ()),
+				Math.max(topLeft.getX(), topRight.getX()) + 1.0, topLeft.getY() + 1.0,
+				Math.max(topLeft.getZ(), topRight.getZ()) + 1.0);
 		context.waitFor(client -> {
 			var frames = client.level.getEntitiesOfClass(ItemFrame.class, box);
-			return frames.size() == 3 && frames.stream().allMatch(frame -> frame.getDirection() == Direction.NORTH)
+			return frames.size() == 3 && frames.stream().allMatch(frame -> frame.getDirection() == facing)
 					&& frames.stream().noneMatch(frame -> frame.blockPosition().equals(unknown))
 					&& frames.stream().anyMatch(frame -> hasMap(frame, topLeft, expectedId, 2))
 					&& frames.stream().anyMatch(frame -> hasMap(frame, bottomRight, expectedId, 0))
@@ -266,15 +272,17 @@ public final class MapWallProofClientSmoke implements FabricClientGameTest {
 							&& frame.getItem().is(Items.STICK));
 		}, 400);
 
-		aimAt(context, topLeft);
-		String newCorner = "corner 1 marked at " + topLeft.getX() + ", " + topLeft.getY() + ", " + topLeft.getZ();
+		BlockPos first = reverseCorners ? bottomRight : topLeft;
+		BlockPos second = reverseCorners ? topLeft : bottomRight;
+		aimAt(context, first);
+		String newCorner = "corner 1 marked at " + first.getX() + ", " + first.getY() + ", " + first.getZ();
 		pressAuditKey(context, newCorner);
 		context.waitFor(client -> chatTexts(client).stream().anyMatch(message -> message.contains(newCorner)), 400);
 
-		String northAudit = "MapWallProof audit: 2×2 facing NORTH";
-		aimAt(context, bottomRight);
-		pressAuditKey(context, northAudit);
-		context.waitFor(client -> chatTexts(client).stream().anyMatch(message -> message.contains(northAudit)), 400);
+		String audit = "MapWallProof audit: 2×2 facing " + facing.name();
+		aimAt(context, second);
+		pressAuditKey(context, audit);
+		context.waitFor(client -> chatTexts(client).stream().anyMatch(message -> message.contains(audit)), 400);
 		List<String> chat = context.computeOnClient(MapWallProofClientSmoke::chatTexts);
 		assertChatContains(chat, "Row 1 (top first): " + expectedId + "~2 x");
 		assertChatContains(chat, "Row 2 (top first): ? " + expectedId);
@@ -282,8 +290,9 @@ public final class MapWallProofClientSmoke implements FabricClientGameTest {
 				"Maps: 2, empty frames: 0, other items: 1, unknown: 1, rotated: 1, facing mismatches: 0.");
 		assertChatContains(chat, "Warning: duplicate map id(s): " + expectedId + " (x2)");
 		assertChatContains(chat, "? means not tracked in loaded client data, not absent");
-		context.takeScreenshot(TestScreenshotOptions.of("mapwallproof_north_audit").disableCounterPrefix());
-		System.out.println("MAPWALLPROOF_NORTH_MAP_METADATA_PASSED: " + String.join(" | ", chat));
+		String image = "mapwallproof_" + facing.name().toLowerCase(java.util.Locale.ROOT) + "_audit";
+		context.takeScreenshot(TestScreenshotOptions.of(image).disableCounterPrefix());
+		System.out.println("MAPWALLPROOF_" + facing.name() + "_MAP_METADATA_PASSED: " + String.join(" | ", chat));
 	}
 
 	private static boolean hasMap(ItemFrame frame, BlockPos pos, int id, int rotation) {
@@ -291,8 +300,8 @@ public final class MapWallProofClientSmoke implements FabricClientGameTest {
 		return frame.blockPosition().equals(pos) && mapId != null && mapId.id() == id && frame.getRotation() == rotation;
 	}
 
-	private static void addNorthFrame(ServerLevel level, BlockPos pos, ItemStack item, int rotation) {
-		ItemFrame frame = new ItemFrame(level, pos, Direction.NORTH);
+	private static void addFrame(ServerLevel level, BlockPos pos, ItemStack item, int rotation, Direction facing) {
+		ItemFrame frame = new ItemFrame(level, pos, facing);
 		frame.setItem(item, false);
 		frame.setRotation(rotation);
 		level.addFreshEntity(frame);
