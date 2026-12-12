@@ -3,6 +3,26 @@ plugins {
 	id 'maven-publish'
 }
 
+// Loom has already declared the project repositories when this script runs.
+// In hosted CI, route only the artifact that returned HTTP 429 to the
+// documented Google Central mirror. Exclusive content excludes this exact
+// coordinate from Loom's Central repository regardless of declaration order.
+if (System.getenv('GITHUB_ACTIONS') == 'true') {
+	repositories {
+		exclusiveContent {
+			forRepository {
+				maven {
+					name = 'GoogleCentralAnnotationsMirror'
+					url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+				}
+			}
+			filter {
+				includeVersion('org.jetbrains', 'annotations', '26.0.2')
+			}
+		}
+	}
+}
+
 loom {
 	splitEnvironmentSourceSets()
 
