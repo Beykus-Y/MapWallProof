@@ -281,12 +281,21 @@ public final class MapWallProofClientSmoke implements FabricClientGameTest {
 
 		String audit = "MapWallProof audit: 2×2 facing " + facing.name();
 		aimAt(context, second);
+		List<String> before = context.computeOnClient(MapWallProofClientSmoke::chatTexts);
 		pressAuditKey(context, audit);
 		context.waitFor(client -> chatTexts(client).stream().anyMatch(message -> message.contains(audit)), 400);
-		List<String> chat = context.computeOnClient(MapWallProofClientSmoke::chatTexts);
-		assertChatContains(chat, "Row 1 (top first): " + expectedId + "~2 x");
-		assertChatContains(chat, "Row 2 (top first): ? " + expectedId);
-		assertChatContains(chat,
+		List<String> after = context.computeOnClient(MapWallProofClientSmoke::chatTexts);
+		// ChatComponent puts new messages at the front. Verify that contract here
+		// before checking just the new prefix, never an earlier fixture's report.
+		int newCount = after.size() - before.size();
+		if (newCount <= 0 || !after.subList(newCount, after.size()).equals(before)) {
+			throw new AssertionError("Expected new chat messages before unchanged history for " + facing);
+		}
+		List<String> chat = after.subList(0, newCount);
+		assertChatContains(chat, audit);
+		assertChatLine(chat, "Row 1 (top first): " + expectedId + "~2 x");
+		assertChatLine(chat, "Row 2 (top first): ? " + expectedId);
+		assertChatLine(chat,
 				"Maps: 2, empty frames: 0, other items: 1, unknown: 1, rotated: 1, facing mismatches: 0.");
 		assertChatContains(chat, "Warning: duplicate map id(s): " + expectedId + " (x2)");
 		assertChatContains(chat, "? means not tracked in loaded client data, not absent");
@@ -360,6 +369,12 @@ public final class MapWallProofClientSmoke implements FabricClientGameTest {
 				.filter(message -> message.contains(substring))
 				.count());
 		return count;
+	}
+
+	private static void assertChatLine(List<String> chat, String expected) {
+		if (!chat.contains(expected)) {
+			throw new AssertionError("Expected new chat line <" + expected + "> but new chat was: " + chat);
+		}
 	}
 
 	private static void assertChatContains(List<String> chat, String expected) {
