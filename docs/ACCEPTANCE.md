@@ -1,26 +1,14 @@
 # Manual acceptance / Ручная приёмка
 
-The pure audit core is covered by deterministic JUnit tests in CI, and one
-bounded scenario is covered by an automated Fabric client gametest on a real
-integrated Minecraft 26.4 client in hosted CI (see below). That automated
-scenario does not replace the manual checklist: filled/rotated/duplicate maps
-and the vanilla-server check still need a human on a real client before any
-stable release.
+The pure audit core is covered by deterministic JUnit tests. Hosted CI also
+drives an integrated Minecraft 26.4 client for the bounded EAST and NORTH
+wall scenarios and world-owner transition below. This is alpha coverage,
+not a blanket guarantee for other facings, saves or server environments.
 
-Scoped public alpha: once hosted CI (JUnit + real-client gametest) is green
-on this exact commit, this draft-PR state is the scoped public-alpha scope.
-It is not stable and no tag/release is created by it. NORTH/SOUTH/WEST
-in-world audits, filled/rotated/duplicate maps and the remote vanilla-server
-check remain manual before stable.
-
-Ядро аудита покрыто детерминированными JUnit-тестами в CI, а один ограниченный
-сценарий покрыт автоматическим клиентским GameTest на настоящем интегрированном
-клиенте Minecraft 26.4 в hosted CI (см. ниже). Этот автоматический сценарий не
-заменяет ручной чеклист: заполненные/повёрнутые/дублирующиеся карты и проверка
-на ванильном сервере по-прежнему требуют человека на настоящем клиенте перед
-стабильной версией. При зелёном hosted CI для этого коммита состояние draft PR —
-ограниченная публичная альфа; NORTH/SOUTH/WEST в мире, заполненные карты и
-удалённая проверка на ванильном сервере остаются ручными перед stable.
+Ядро аудита покрыто детерминированными JUnit-тестами. Hosted CI также
+запускает интегрированный клиент Minecraft 26.4 и проверяет описанные ниже
+стены EAST и NORTH и смену игровой сессии. Для альфы это ограниченное
+покрытие, не гарантия работы на всех направлениях и серверах.
 
 ## Hosted CI (automatic)
 
@@ -40,7 +28,11 @@ check remain manual before stable.
   marks both corners with the native audit key, and asserts the chat report:
   `2×2 facing EAST`, rows `. .` / `? .`, empty frames 3, unknown 1. Screenshots
   and the client log are uploaded as artifacts.
-- World-owner transition (same client gametest, after the EAST audit above):
+- NORTH-facing fixture (same client): two copies of a real allocated map ID
+  (one rotated), a non-map item and an unobserved cell. Drives the native
+  audit key and verifies the wall ordering, the rotated-map token and count,
+  the duplicate warning and the distinction between unobserved and absent.
+- World-owner transition (same client gametest, after the wall audits above):
   a new first corner is left pending in the first integrated session, the
   world is closed (disconnect, level `null`), and the same save is reopened
   via `TestWorldSave.open()` as a second successive integrated session — a
@@ -98,14 +90,12 @@ logs for steps 4-10, and any deviations, on the PR before review/merge.
 
 ## Known gaps before stable
 
-- Scoped public alpha only, once hosted CI is green on this exact commit; no
-  tag or release is created by the alpha state.
-- Automated client coverage is one EAST-wall scenario (empty vs unknown) plus
+- Automated client coverage includes EAST (empty vs unknown) and NORTH
+  (map ID, rotation, duplicate, other item and unknown) plus
   the reopened-world (disconnect → new `ClientLevel` instance) selection
   transition in the same gametest; the direct A→B switch with no disconnect
   gap is covered by the deterministic JUnit ownership seam only.
-- Manual before stable: NORTH-, SOUTH- and WEST-facing in-world audits (step
-  10), filled/rotated/duplicate maps (steps 4, 6-8) and the remote
-  vanilla-server check (step 12) are not automated yet.
+- Manual before stable: SOUTH- and WEST-facing in-world audits, facing
+  mismatches and the remote vanilla-server check are not automated yet.
 - No in-world rendered highlight of the marked rectangle yet (chat audit only).
 - Walls larger than 16x16 must be audited in sections (intentional cap).
