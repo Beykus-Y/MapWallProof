@@ -25,16 +25,25 @@ JAR — `0.1.0+26.4`. Это альфа, не стабильная версия.
 
 **What alpha.1 verified:** hosted JUnit and a real integrated Minecraft client
 auditing an EAST-facing wall (three observed empty frames, one unknown cell),
-including a same-save disconnect/reopen that clears a pending corner. This is
-not evidence for the other facings, rotated or duplicate maps in a real client,
-or a remote vanilla server. Those are acceptance targets for a future stable
-release; see [the checklist](docs/ACCEPTANCE.md).
+including a same-save disconnect/reopen that clears a pending corner. See
+[the exact alpha.1 client run](https://github.com/Beykus-Y/MapWallProof/actions/runs/48903109580).
 
 **Что проверено в alpha.1:** JUnit и интегрированный клиент Minecraft: стена
 EAST, три наблюдаемые пустые рамки и одна неизвестная ячейка. После отключения
 и повторного открытия того же сохранения старая отметка угла сбрасывается.
-Это не проверка остальных направлений, повёрнутых или повторяющихся карт в
-реальном клиенте либо удалённого ванильного сервера.
+См. [прогон клиента на теге alpha.1](https://github.com/Beykus-Y/MapWallProof/actions/runs/48903109580).
+
+**Later CI on main, not a new release:** [PR #7's integrated-client run](https://github.com/Beykus-Y/MapWallProof/actions/runs/48913879503/job/150435848844)
+also verifies NORTH, SOUTH and WEST with rotated/duplicate map IDs and viewer
+order. It extends the test fixture, not the mod runtime or the published JAR.
+A remote vanilla server and genuinely unloaded chunks are still untested.
+The audit does not prove geographic alignment; see [the checklist](docs/ACCEPTANCE.md).
+
+**Последующая проверка main, не новый релиз:** [клиентский прогон PR #7](https://github.com/Beykus-Y/MapWallProof/actions/runs/48913879503/job/150435848844)
+дополнительно проверил стены NORTH, SOUTH и WEST, повороты, дубликаты ID
+и порядок ячеек глазами игрока. Изменились тесты, а не код мода или
+опубликованный JAR. Отдельный ванильный сервер и действительно выгруженный
+чанк не проверялись. Аудит не подтверждает географическую стыковку карт.
 
 ## How it works / Как это работает
 
@@ -85,11 +94,9 @@ CI validates the wrapper checksums, builds, runs the deterministic pure
 JUnit tests for the audit core and the corner-selection ownership lifecycle
 (A→null→B and direct A→B level-instance switches), validates JAR
 metadata/license/languages, prints the JAR SHA-256 and uploads the artifact.
-A separate hosted workflow also runs a real integrated-client gametest
-(EAST-facing wall: observed empty frames vs an unknown cell, plus a pending
-corner left in one integrated session that must not complete after
-disconnect/reopen in a new client level instance) — see
-`docs/ACCEPTANCE.md` for its exact scope.
+A separate hosted workflow drives a real integrated client. See
+[`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md) for what ran on the release tag
+and what was added on main.
 
 ## License
 

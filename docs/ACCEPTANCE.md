@@ -1,14 +1,17 @@
 # Manual acceptance / Ручная приёмка
 
-The pure audit core is covered by deterministic JUnit tests. Hosted CI also
-drives an integrated Minecraft 26.4 client for the bounded EAST and NORTH
-wall scenarios and world-owner transition below. This is alpha coverage,
-not a blanket guarantee for other facings, saves or server environments.
+The pure audit core is covered by deterministic JUnit tests. Hosted CI drives
+a real integrated Minecraft 26.4 client. The
+[public alpha.1 tag](https://github.com/Beykus-Y/MapWallProof/releases/tag/v0.1.0-alpha.1)
+proved the EAST fixture and same-save reopen. Post-tag main adds scripted
+fixtures for NORTH, SOUTH and WEST without changing the product runtime.
+None of these runs used a separate remote server.
 
-Ядро аудита покрыто детерминированными JUnit-тестами. Hosted CI также
-запускает интегрированный клиент Minecraft 26.4 и проверяет описанные ниже
-стены EAST и NORTH и смену игровой сессии. Для альфы это ограниченное
-покрытие, не гарантия работы на всех направлениях и серверах.
+Ядро аудита покрыто детерминированными JUnit-тестами. Hosted CI запускает
+интегрированный клиент Minecraft 26.4. На теге alpha.1 проверены стена EAST
+и повторное открытие того же сохранения. После тега в main добавлены проверки
+стен NORTH, SOUTH и WEST без изменения кода самого мода. Отдельный сетевой
+сервер в этих прогонах не использовался.
 
 ## Hosted CI (automatic)
 
@@ -22,17 +25,22 @@ not a blanket guarantee for other facings, saves or server environments.
 - JAR validation: `fabric.mod.json` id/version/license/environment/icon and
   client entrypoint, LICENSE file, EN/RU lang files, icon, client/core classes;
   prints the artifact SHA-256 and uploads `build/libs/` as an artifact.
-- Fabric client smoke (`client-smoke.yml`): a real integrated 26.4 client
-  under Xvfb (software rendering, no session/auth involved) places a bounded
-  EAST-facing item-frame wall (3 tracked empty frames, 1 cell with no frame),
-  marks both corners with the native audit key, and asserts the chat report:
-  `2×2 facing EAST`, rows `. .` / `? .`, empty frames 3, unknown 1. Screenshots
-  and the client log are uploaded as artifacts.
-- NORTH-facing fixture (same client): two copies of a real allocated map ID
-  (one rotated), a non-map item and an unobserved cell. Drives the native
-  audit key and verifies the wall ordering, the rotated-map token and count,
-  the duplicate warning and the distinction between unobserved and absent.
-- World-owner transition (same client gametest, after the wall audits above):
+- **Released alpha.1** (`67af0a81a41be19a2409031a2b79e5e3ea09403b`):
+  [exact client smoke](https://github.com/Beykus-Y/MapWallProof/actions/runs/48903109580)
+  used a real integrated 26.4 client under Xvfb with no online authentication.
+  It audited a 2×2 EAST wall and asserted rows `. .` / `? .`: three observed
+  empty frames and one deliberately unobserved cell with no fixture frame.
+  The fixture spans a loaded chunk boundary; it did not test a genuinely
+  unloaded neighboring chunk or independently check for incidental chunk loads.
+- **Post-tag main**: [PR #7's exact client job](https://github.com/Beykus-Y/MapWallProof/actions/runs/48913879503/job/150435848844)
+  passed EAST again and verified NORTH, SOUTH and WEST using actual framed
+  map items and distinct server-allocated map IDs. Each of those three
+  fixtures checks viewer order, one rotation, duplicate warning, a non-map
+  item and an unobserved cell. SOUTH and WEST select the opposite corner
+  first. The harness drives the real audit key mapping, with a binding-level
+  fallback if Xvfb's native injection does not reach it, and checks fresh
+  messages rather than prior chat history. This does not change the alpha JAR.
+- **World-owner transition** (alpha.1 and post-tag integrated-client runs):
   a new first corner is left pending in the first integrated session, the
   world is closed (disconnect, level `null`), and the same save is reopened
   via `TestWorldSave.open()` as a second successive integrated session — a
@@ -48,9 +56,10 @@ not a blanket guarantee for other facings, saves or server environments.
 ## Manual client checklist / Чеклист ручной проверки
 
 Environment: Minecraft 26.4 (stable), Java 25, Fabric Loader 0.20.1,
-Fabric API 0.169.3+26.4, MapWallProof jar from the CI artifact of this PR.
-Single-player or a server you own; client-only behaviour must also work
-connected to a vanilla server (no server install).
+Fabric API 0.169.3+26.4, and the checksum-verified JAR from the
+[public alpha.1](https://github.com/Beykus-Y/MapWallProof/releases/tag/v0.1.0-alpha.1).
+Use a scratch single-player world or a server you own. A separate vanilla
+server is a manual acceptance target, not a verified environment.
 
 1. **Load:** game starts, mod shows in the mod list, no crash on joining a
    world; key `P` (or the rebound audit key) is listed under Controls/Misc.
@@ -78,24 +87,25 @@ connected to a vanilla server (no server install).
 11. **Restart:** after an audit, pressing the key on a new frame starts a new
     corner-1 selection.
 12. **Vanilla server:** connect to a vanilla (no Fabric) server and repeat
-    steps 3-4; the game must behave identically, with no disconnects or
-    kicked-client errors, because no packets are sent.
+    steps 3-4. Expect the same audit output and no disconnect or kick on
+    either corner press. No server mod installation is needed.
 13. **World switch:** mark corner 1 in one world/dimension, then disconnect
     (or change dimension/world) and press the audit key aimed at a same-facing
     frame in the new world: it must mark a new corner 1 there, not audit the
     previous world's corner.
 
 Record: Minecraft/loader versions, wall facings tested, screenshots or chat
-logs for steps 4-10, and any deviations, on the PR before review/merge.
+logs for steps 4-10, and any deviations, alongside the tested JAR version.
 
 ## Known gaps before stable
 
-- Automated client coverage includes EAST (empty vs unknown) and NORTH
-  (map ID, rotation, duplicate, other item and unknown) plus
-  the reopened-world (disconnect → new `ClientLevel` instance) selection
-  transition in the same gametest; the direct A→B switch with no disconnect
-  gap is covered by the deterministic JUnit ownership seam only.
-- Manual before stable: SOUTH- and WEST-facing in-world audits, facing
-  mismatches and the remote vanilla-server check are not automated yet.
+- The exact release only has the EAST integrated fixture. The later main
+  fixture covers all four facings in bounded scenarios; it does not prove
+  every arrangement (e.g. live mixed frame facings) or server environment.
+- Still unverified: a separate remote vanilla server and a genuinely unloaded
+  neighboring chunk. The direct A→B switch without a disconnect is tested
+  at the JUnit ownership seam only, not in a live world transition.
+- Geographic alignment is outside scope: map IDs and frame observations do
+  not prove which geography a map depicts or how adjacent tiles align.
 - No in-world rendered highlight of the marked rectangle yet (chat audit only).
 - Walls larger than 16x16 must be audited in sections (intentional cap).
