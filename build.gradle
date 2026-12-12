@@ -1,26 +1,24 @@
+import org.gradle.api.artifacts.ArtifactRepositoryContainer
+import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
 plugins {
 	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 	id 'maven-publish'
 }
 
-// Loom has already declared the project repositories when this script runs.
-// In hosted CI, route only the artifact that returned HTTP 429 to the
-// documented Google Central mirror. Exclusive content excludes this exact
-// coordinate from Loom's Central repository regardless of declaration order.
+// Loom adds its project repositories synchronously when the plugin is applied.
+// Keep their precedence and metadata/content filters; change only the canonical
+// Central endpoint for hosted builds, where direct Central has returned HTTP 429.
 if (System.getenv('GITHUB_ACTIONS') == 'true') {
-	repositories {
-		exclusiveContent {
-			forRepository {
-				maven {
-					name = 'GoogleCentralAnnotationsMirror'
-					url = 'https://maven-central.storage-download.googleapis.com/maven2/'
-				}
-			}
-			filter {
-				includeVersion('org.jetbrains', 'annotations', '26.0.2')
-			}
-		}
+	def central = repositories.named(
+			ArtifactRepositoryContainer.DEFAULT_MAVEN_CENTRAL_REPO_NAME, MavenArtifactRepository).get()
+	def actualUrl = central.url.toString().replaceFirst('/+$', '')
+	def canonicalUrl = ArtifactRepositoryContainer.MAVEN_CENTRAL_URL.replaceFirst('/+$', '')
+	if (actualUrl != canonicalUrl) {
+		throw new GradleException("Expected Loom's canonical Maven Central repository, got: ${actualUrl}")
 	}
+	central.setUrl('https://maven-central.storage-download.googleapis.com/maven2/')
+	logger.lifecycle("MapWallProof CI repository: ${central.name} -> ${central.url}")
 }
 
 loom {
