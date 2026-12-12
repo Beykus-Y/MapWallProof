@@ -1,29 +1,25 @@
 # Changelog
 
-## Unreleased
+## v0.1.0-alpha.1
 
-- First client-only MVP for Minecraft 26.4 (Fabric): two-corner vertical map-wall
-  audit (max 16x16) from loaded/tracked client item frames, with unknown vs
-  observed-empty distinction, duplicate map-id warnings and rotation/facing
-  mismatch reporting. Draft PR pending independent review; no release yet.
-- Hosted Fabric client gametest: real integrated 26.4 client audits a bounded
-  EAST-facing item-frame wall through the native audit key (empty vs unknown).
-- Fix cross-world selection leak: the pending first corner is now bound to the
-  exact client level instance where it was marked and is cleared on
-  disconnect (`null` level) or level-instance switch, before any further click
-  is read; only a tracked, non-removed frame belonging to the current level is
-  accepted. Deterministic ownership lifecycle tests (A→null→B, A→B) cover the
-  transition seam, and the hosted client gametest additionally leaves a corner
-  pending in one integrated session, disconnects/reopens into a new client
-  level instance, and asserts the first press there marks a new corner instead
-  of auditing the old one. Scoped public alpha on the draft PR once hosted CI
-  is green on this commit; NORTH/SOUTH/WEST in-world, filled-map and
-  remote-server checks remain manual before stable. No tag/release.
+- First public Fabric alpha for Minecraft Java 26.4. The release tag is
+  `v0.1.0-alpha.1`; the packaged mod version is `0.1.0+26.4`.
+- Audit a vertical wall of up to 16×16 from loaded client item frames. Report
+  observed empty frames separately from unknown cells, and show map IDs,
+  rotation, facing mismatches and duplicate warnings.
+- Pending corner selections are scoped to one client level. The integrated
+  client test checks an EAST wall and a disconnect/reopen of the same save;
+  other in-world facings, filled-map metadata and remote-server use are not
+  verified for this release.
 
-##bilingual
+### По-русски
 
-- Первый клиент-онли MVP для Minecraft 26.4 (Fabric): аудит вертикальной стены
-  карт по двум углам (макс. 16x16) по загруженным клиентским рамкам, с
-  различением «неизвестно» и «наблюдённо пусто», предупреждениями о дубликатах
-  ID карт и отчётом о поворотах/ориентации. Draft PR ожидает независимой
-  проверки; релиза пока нет.
+- Первая публичная альфа Fabric для Minecraft Java 26.4. Тег —
+  `v0.1.0-alpha.1`, версия мода в JAR — `0.1.0+26.4`.
+- Аудит вертикальной стены до 16×16 по загруженным клиентом рамкам:
+  наблюдаемая пустая рамка и неизвестная ячейка различаются. Отчёт показывает
+  ID, повороты карт и предупреждения о дубликатах и неверной ориентации.
+- Отметка угла привязана к конкретной игровой сессии. Интегрированный клиент
+  проверил стену EAST и повторное открытие того же сохранения после отключения.
+  Остальные направления, данные заполненных рамок и удалённый сервер для
+  этой версии не проверены.

@@ -3,24 +3,38 @@
 Client-only Fabric mod for Minecraft **26.4** that audits a vertical vanilla
 map wall from the item frames your client already has loaded/tracked.
 
-> **Status:** scoped public-alpha candidate on this draft PR branch, once
-> hosted CI is green on this exact commit (pure JUnit audit/ownership tests +
-> the real-client EAST gametest including its reopened-world transition).
-> No tag or release is created by this change and it is not stable yet:
-> NORTH/SOUTH/WEST in-world audits, filled/rotated/duplicate maps and a
-> remote vanilla-server check remain manual items before stable (see
-> [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md)). An unknown cell is **not**
-> proof that a frame is absent, and this mod never claims geographic map
-> alignment is proved.
->
-> Клиентский Fabric-мод для Minecraft **26.4**: аудит вертикальной стены карт
-> по уже загруженным/отслеживаемым клиентским рамкам. Ограниченный кандидат в
-> публичную альфу при зелёном hosted CI для этого коммита; не стабильная
-> версия, тег/релиз этим изменением не создаются; проверки NORTH/SOUTH/WEST
-> в мире, заполненных карт и удалённого ванильного сервера остаются ручными
-> перед стабильной версией. Неизвестная ячейка — **не** доказательство
-> отсутствия рамки; географическое выравнивание мод никогда не заявляет
-> доказанным.
+## Install the alpha / Установка альфы
+
+The public [v0.1.0-alpha.1 prerelease](https://github.com/Beykus-Y/MapWallProof/releases/tag/v0.1.0-alpha.1)
+is for **Minecraft Java 26.4**, Java 25, Fabric Loader 0.20.1+ and Fabric API
+0.169.3+26.4. This is not a stable release.
+
+1. Download [MapWallProof-0.1.0+26.4.jar](https://github.com/Beykus-Y/MapWallProof/releases/download/v0.1.0-alpha.1/MapWallProof-0.1.0+26.4.jar)
+   and its [SHA-256 checksum](https://github.com/Beykus-Y/MapWallProof/releases/download/v0.1.0-alpha.1/SHA256SUMS.txt).
+2. Put the verified JAR and Fabric API in your **client's** `mods` folder.
+   No server-side installation is needed.
+3. The GitHub tag is `v0.1.0-alpha.1`; the unchanged file and in-game mod
+   version are `MapWallProof-0.1.0+26.4.jar` and `0.1.0+26.4`, respectively.
+
+Скачайте [JAR альфы](https://github.com/Beykus-Y/MapWallProof/releases/download/v0.1.0-alpha.1/MapWallProof-0.1.0+26.4.jar)
+и [контрольную сумму](https://github.com/Beykus-Y/MapWallProof/releases/download/v0.1.0-alpha.1/SHA256SUMS.txt).
+Нужны Minecraft Java **26.4**, Java 25, Fabric Loader 0.20.1+ и Fabric API
+0.169.3+26.4. Поместите проверенный JAR и Fabric API в папку `mods` клиента.
+На сервер мод ставить не нужно. Тег релиза — `v0.1.0-alpha.1`, версия внутри
+JAR — `0.1.0+26.4`. Это альфа, не стабильная версия.
+
+**What alpha.1 verified:** hosted JUnit and a real integrated Minecraft client
+auditing an EAST-facing wall (three observed empty frames, one unknown cell),
+including a same-save disconnect/reopen that clears a pending corner. This is
+not evidence for the other facings, rotated or duplicate maps in a real client,
+or a remote vanilla server. Those are acceptance targets for a future stable
+release; see [the checklist](docs/ACCEPTANCE.md).
+
+**Что проверено в alpha.1:** JUnit и интегрированный клиент Minecraft: стена
+EAST, три наблюдаемые пустые рамки и одна неизвестная ячейка. После отключения
+и повторного открытия того же сохранения старая отметка угла сбрасывается.
+Это не проверка остальных направлений, повёрнутых или повторяющихся карт в
+реальном клиенте либо удалённого ванильного сервера.
 
 ## How it works / Как это работает
 
@@ -36,7 +50,7 @@ and prints compact chat rows:
 Duplicate map ids are a **warning only** (copies can be legitimate). See
 [`docs/USAGE.md`](docs/USAGE.md) (English/Русский) and
 [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md) for the exact manual acceptance
-checklist — no rendered-client result is claimed until that passes.
+checklist and remaining release gates.
 
 Наведите прицел на угловую рамку и нажмите клавишу аудита (**P** по
 умолчанию), затем наведите на противоположный угол и нажмите ещё раз. Мод
@@ -79,5 +93,6 @@ disconnect/reopen in a new client level instance) — see
 
 ## License
 
-MIT — see [`LICENSE`](LICENSE). Original icon (no third-party art).
-Not an official Minecraft or Fabric product.
+MapWallProof uses AI-assisted development. Project source and assets are MIT —
+see [`LICENSE`](LICENSE). The Gradle Wrapper has its own license; see
+[`NOTICE.md`](NOTICE.md). Not affiliated with Mojang, Microsoft, or Fabric.
